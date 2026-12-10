@@ -254,6 +254,10 @@ builder.Services.AddScoped(sp => new StatusServicoClient(
     sp.GetRequiredService<SefazEndpointRegistry>(),
     sp.GetRequiredService<SefazSoapClient>()));
 builder.Services.AddScoped<MonitorStatusServico>();
+// Consulta de cadastro de contribuinte (inscricao estadual) na SEFAZ.
+builder.Services.AddScoped(sp => new ConsultaCadastroClient(
+    sp.GetRequiredService<SefazEndpointRegistry>(),
+    sp.GetRequiredService<SefazSoapClient>()));
 
 // ---------------------------------------------------------------------------
 // Pipeline de emissao de NF-e. Gerador e assinador nao tem estado: singletons.

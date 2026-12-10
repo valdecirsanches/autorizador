@@ -8,6 +8,8 @@ using NFe.Infrastructure.Security;
 using NFe.Infrastructure.Servicos;
 using NFe.Sefaz.Endpoints;
 using NFe.Sefaz.Soap;
+using NFe.Sefaz.Servicos;
+using NFe.Sefaz.Seguranca;
 
 namespace NFe.Api.Endpoints;
 
@@ -512,6 +514,54 @@ public static class EmpresaEndpoints
         // Lista os contadores de numeracao da empresa (por modelo, serie e
         // ambiente). Serve de base para a tela de inicializacao de numeracao.
         // -------------------------------------------------------------------
+        // Inscricao estadual de um CNPJ/CPF na SEFAZ (CadConsultaCadastro4), com o
+        // certificado desta empresa. ?documento=CNPJ ou CPF &uf=SP (UF do contribuinte).
+        g.MapGet("/{id:guid}/consulta-cadastro", async (
+            Guid id, string? documento, string? uf,
+            NFeDbContext db, ServicoCertificado certificados, ConsultaCadastroClient cliente,
+            CancellationToken ct) =>
+        {
+            var doc = new string((documento ?? "").Where(char.IsDigit).ToArray());
+            if (doc.Length != 11 && doc.Length != 14)
+                return Results.BadRequest(new { erro = "Informe o CNPJ ou CPF (documento)." });
+            if (string.IsNullOrWhiteSpace(uf) || !CodigoUf.SiglaValida(uf))
+                return Results.BadRequest(new { erro = "Informe a UF do contribuinte." });
+            var existe = await db.Empresas.AsNoTracking().AnyAsync(e => e.Id == id, ct);
+            if (!existe) return Results.NotFound(new { erro = "Empresa nao encontrada." });
+
+            try
+            {
+                using var certificado = await certificados.CarregarAtivoSefazAsync(id, ct);
+                var r = await cliente.ConsultarAsync(uf.Trim().ToUpperInvariant(), doc, certificado, ct);
+                return Results.Ok(new
+                {
+                    uf = r.Uf,
+                    codigoStatus = r.CodigoStatus,
+                    motivo = r.Motivo,
+                    encontrado = r.Encontrado,
+                    inscricoes = r.Inscricoes,
+                    tempoRespostaMs = r.TempoRespostaMs
+                });
+            }
+            catch (SefazEndpointException ex)
+            {
+                // UF que nao oferece o servico de consulta de cadastro.
+                return Results.UnprocessableEntity(new { erro = ex.Message, servicoIndisponivelNaUf = true });
+            }
+            catch (CertificadoException ex)
+            {
+                return Results.UnprocessableEntity(new { erro = ex.Message });
+            }
+            catch (AgenteCertificadoException ex)
+            {
+                return Results.UnprocessableEntity(new { erro = ex.Message });
+            }
+            catch (SefazSoapException ex)
+            {
+                return Results.Json(new { erro = ex.Message }, statusCode: 502);
+            }
+        });
+
         g.MapGet("/{id:guid}/series", async (Guid id, NFeDbContext db, CancellationToken ct) =>
         {
             var existe = await db.Empresas.AsNoTracking().AnyAsync(e => e.Id == id, ct);
