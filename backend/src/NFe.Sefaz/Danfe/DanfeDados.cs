@@ -295,7 +295,12 @@ public sealed class DanfeDados
     public static string FormatarTresCasas(string valor)
     {
         if (decimal.TryParse(valor, NumberStyles.Any, CultureInfo.InvariantCulture, out var n))
-            return n.ToString("N3", CultureInfo.GetCultureInfo("pt-BR"));
+        {
+            // Pelo menos 3 casas; se o XML tiver mais (unitário com desconto
+            // embutido), mostra todas para a conta qtde × unitário fechar.
+            var casas = Math.Max(3, (decimal.GetBits(n)[3] >> 16) & 0xFF);
+            return n.ToString("N" + Math.Min(casas, 10), CultureInfo.GetCultureInfo("pt-BR"));
+        }
         return string.IsNullOrEmpty(valor) ? "0,000" : valor;
     }
 

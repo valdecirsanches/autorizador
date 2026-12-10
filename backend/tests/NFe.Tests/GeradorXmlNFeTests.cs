@@ -1163,4 +1163,15 @@ public class GeradorXmlNFeTests
         Assert.Contains(erros, e => e.Contains("maior que zero"));
         Assert.Contains(erros, e => e.Contains("soma das parcelas"));
     }
+
+    [Theory]
+    [InlineData(13.4714285714, 2, 10, "13.4714285714")]
+    [InlineData(10, 2, 10, "10.00")]
+    [InlineData(10.5, 2, 10, "10.50")]
+    [InlineData(6, 3, 4, "6.000")]
+    [InlineData(1.2345, 3, 4, "1.2345")]
+    public void Unitario_sai_com_as_casas_necessarias_para_nao_rejeitar_629(double valor, int minimo, int maximo, string esperado)
+    {
+        Assert.Equal(esperado, GeradorXmlNFe.NumMinimo((decimal)valor, minimo, maximo));
+    }
 }

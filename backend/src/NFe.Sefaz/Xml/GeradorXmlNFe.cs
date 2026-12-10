@@ -341,13 +341,13 @@ public sealed class GeradorXmlNFe
             prod.Add(
                 new XElement(Ns + "CFOP", item.Cfop),
                 new XElement(Ns + "uCom", item.UnidadeComercial),
-                new XElement(Ns + "qCom", Num(item.Quantidade, 3)),
-                new XElement(Ns + "vUnCom", Num(item.ValorUnitario, 3)),
+                new XElement(Ns + "qCom", NumMinimo(item.Quantidade, 3, 4)),
+                new XElement(Ns + "vUnCom", NumMinimo(item.ValorUnitario, 2, 10)),
                 new XElement(Ns + "vProd", Num(vProd, 2)),
                 new XElement(Ns + "cEANTrib", item.Gtin),
                 new XElement(Ns + "uTrib", item.UnidadeComercial),
-                new XElement(Ns + "qTrib", Num(item.Quantidade, 3)),
-                new XElement(Ns + "vUnTrib", Num(item.ValorUnitario, 3)));
+                new XElement(Ns + "qTrib", NumMinimo(item.Quantidade, 3, 4)),
+                new XElement(Ns + "vUnTrib", NumMinimo(item.ValorUnitario, 2, 10)));
 
             if (fretePorItem[idx] > 0)
                 prod.Add(new XElement(Ns + "vFrete", Num(fretePorItem[idx], 2)));
@@ -1261,6 +1261,23 @@ public sealed class GeradorXmlNFe
     /// <summary>Numero decimal com ponto e casas fixas, em cultura invariante.</summary>
     private static string Num(decimal valor, int casas) =>
         valor.ToString("F" + casas, CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Número com pelo menos <paramref name="minimo"/> e no máximo
+    /// <paramref name="maximo"/> casas, sem zeros sobrando. O unitário líquido
+    /// (preço com desconto embutido) costuma ter muitas casas: cortá-lo em 3
+    /// fazia qCom × vUnCom diferir do vProd e a SEFAZ rejeitava com 629.
+    /// </summary>
+    internal static string NumMinimo(decimal valor, int minimo, int maximo)
+    {
+        var arredondado = Math.Round(valor, maximo, MidpointRounding.AwayFromZero);
+        var texto = arredondado.ToString("F" + maximo, CultureInfo.InvariantCulture);
+        var ponto = texto.IndexOf('.');
+        if (ponto < 0) return texto;
+        var fim = texto.Length;
+        while (fim > ponto + 1 + minimo && texto[fim - 1] == '0') fim--;
+        return texto[..fim];
+    }
 
     /// <summary>
     /// Data no formato UTC com offset. A NF-e exige dhEmi com fuso; usamos o fuso
