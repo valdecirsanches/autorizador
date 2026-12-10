@@ -62,6 +62,7 @@ public sealed class GeradorXmlNFe
             GerarIde(req, cUF, cNF, dv, ambiente, emit),
             GerarEmit(emit),
             GerarDest(req.Destinatario, ambiente, req.Modelo),
+            GerarEntrega(req),
             GerarItens(req, emit.RegimeTributario),
             GerarTotal(req),
             new XElement(Ns + "transp",
@@ -276,6 +277,42 @@ public sealed class GeradorXmlNFe
         if (email is not null) elementos.Add(email);
 
         return new XElement(Ns + "dest", elementos);
+    }
+
+    /// <summary>
+    /// Grupo entrega (local de entrega diferente do endereco do destinatario).
+    /// Ordem do TLocal: CNPJ|CPF, xNome, xLgr, nro, xCpl, xBairro, cMun, xMun, UF,
+    /// CEP, cPais, xPais, fone, email, IE. So NF-e 55; vem logo apos dest.
+    /// </summary>
+    private static XElement? GerarEntrega(NotaFiscalRequest req)
+    {
+        var e = req.LocalEntrega;
+        if (e is null || req.Modelo == ModeloDocumento.NFCe) return null;
+        if (string.IsNullOrWhiteSpace(e.Logradouro) || new string((e.CodigoMunicipio ?? "").Where(char.IsDigit).ToArray()).Length != 7) return null;
+
+        var doc = new string((string.IsNullOrWhiteSpace(e.Documento) ? req.Destinatario?.Documento ?? "" : e.Documento).Where(char.IsDigit).ToArray());
+        if (doc.Length != 11 && doc.Length != 14) return null;
+        var cep = new string((e.Cep ?? "").Where(char.IsDigit).ToArray());
+        // Campos de texto do TLocal: 2 a 60 caracteres.
+        static string C60(string? v) { var t = (v ?? "").Trim(); return t.Length > 60 ? t[..60] : t; }
+        static XElement? Opc60(string nome, string? v) => string.IsNullOrWhiteSpace(v) ? null : new XElement(Ns + nome, C60(v));
+
+        return new XElement(Ns + "entrega",
+            doc.Length == 14 ? new XElement(Ns + "CNPJ", doc) : new XElement(Ns + "CPF", doc),
+            Opc60("xNome", e.Nome),
+            new XElement(Ns + "xLgr", C60(e.Logradouro)),
+            new XElement(Ns + "nro", string.IsNullOrWhiteSpace(e.Numero) ? "S/N" : C60(e.Numero)),
+            Opc60("xCpl", e.Complemento),
+            new XElement(Ns + "xBairro", string.IsNullOrWhiteSpace(e.Bairro) ? "NAO INFORMADO" : C60(e.Bairro)),
+            new XElement(Ns + "cMun", new string((e.CodigoMunicipio ?? "").Where(char.IsDigit).ToArray())),
+            new XElement(Ns + "xMun", C60(e.NomeMunicipio)),
+            new XElement(Ns + "UF", e.Uf),
+            cep.Length == 8 ? new XElement(Ns + "CEP", cep) : null,
+            new XElement(Ns + "cPais", "1058"),
+            new XElement(Ns + "xPais", "BRASIL"),
+            Fone(e.Telefone),
+            Opcional("email", e.Email),
+            string.IsNullOrWhiteSpace(e.InscricaoEstadual) ? null : new XElement(Ns + "IE", SoDigitos(e.InscricaoEstadual)));
     }
 
     private static IEnumerable<XElement> GerarItens(NotaFiscalRequest req, RegimeTributario regime)

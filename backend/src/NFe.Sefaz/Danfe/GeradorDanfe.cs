@@ -489,6 +489,9 @@ public static class GeradorDanfe
                 {
                     c.Item().Text("INFORMACOES COMPLEMENTARES").FontSize(Rotulo).FontColor(CinzaRotulo).SemiBold();
                     // Informacoes complementares em destaque (negrito e maior).
+                    // Local de entrega (grupo entrega) antes das informacoes complementares.
+                    if (!string.IsNullOrWhiteSpace(d.LocalEntrega))
+                        c.Item().PaddingTop(2).Text($"LOCAL DE ENTREGA: {d.LocalEntrega}").FontSize(8f).Bold();
                     c.Item().PaddingTop(2).Text(d.InformacoesComplementares).FontSize(8f).Bold();
                 });
                 row.RelativeItem(4).BorderLeft(Linha).Padding(4).Column(c =>

@@ -37,6 +37,9 @@ public sealed class DanfeDados
     public List<DanfeDuplicata> Duplicatas { get; init; } = new();
     public List<DanfeItem> Itens { get; init; } = new();
     public string InformacoesComplementares { get; init; } = "";
+
+    /// <summary>Local de entrega (grupo entrega), ja formatado; vazio se nao houver.</summary>
+    public string LocalEntrega { get; init; } = "";
     public string ReservadoFisco { get; init; } = "";
 
     /// <summary>
@@ -193,6 +196,7 @@ public sealed class DanfeDados
             Duplicatas = duplicatas,
             Itens = itens,
             InformacoesComplementares = Txt(infAdic, "infCpl"),
+            LocalEntrega = FormatarLocal(infNFe?.Elements().FirstOrDefault(e => e.Name.LocalName == "entrega")),
             ReservadoFisco = Txt(infAdic, "infAdFisco"),
         };
     }
@@ -217,6 +221,27 @@ public sealed class DanfeDados
         foreach (var v in valores)
             if (!string.IsNullOrWhiteSpace(v)) return v.Trim();
         return "";
+    }
+
+    /// <summary>"Rua X, 10 - Sala 2 - Centro - Cidade/UF - CEP 00000-000" (+ quem recebe).</summary>
+    private static string FormatarLocal(XElement? el)
+    {
+        if (el is null) return "";
+        var cep = Txt(el, "CEP");
+        if (cep.Length == 8) cep = $"{cep[..5]}-{cep[5..]}";
+        var partes = new List<string>();
+        var rua = string.Join(", ", new[] { Txt(el, "xLgr"), Txt(el, "nro") }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        if (!string.IsNullOrWhiteSpace(rua)) partes.Add(rua);
+        if (!string.IsNullOrWhiteSpace(Txt(el, "xCpl"))) partes.Add(Txt(el, "xCpl"));
+        if (!string.IsNullOrWhiteSpace(Txt(el, "xBairro"))) partes.Add(Txt(el, "xBairro"));
+        var mun = string.Join("/", new[] { Txt(el, "xMun"), Txt(el, "UF") }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        if (!string.IsNullOrWhiteSpace(mun)) partes.Add(mun);
+        if (!string.IsNullOrWhiteSpace(cep)) partes.Add($"CEP {cep}");
+        var texto = string.Join(" - ", partes);
+        var nome = Txt(el, "xNome");
+        var doc = FormatarDocumento(FirstNonEmpty(Txt(el, "CNPJ"), Txt(el, "CPF")));
+        var quem = string.Join(" ", new[] { nome, string.IsNullOrWhiteSpace(doc) ? "" : $"({doc})" }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return string.IsNullOrWhiteSpace(quem) ? texto : $"{texto} - {quem}";
     }
 
     private static DanfeEndereco LerEndereco(XElement? el) => new()

@@ -54,6 +54,36 @@ public class GeradorXmlNFeTests
     };
 
     [Fact]
+    public void LocalEntrega_GeraGrupoEntregaLogoAposDest()
+    {
+        var req = Request();
+        req.LocalEntrega = new LocalEntregaRequest
+        {
+            Nome = "DEPOSITO", Logradouro = "RUA DA ENTREGA", Numero = "55", Complemento = "GALPAO 3",
+            Bairro = "DISTRITO", CodigoMunicipio = "3509502", NomeMunicipio = "CAMPINAS", Uf = "SP", Cep = "13000-000",
+        };
+
+        var inf = InfNFe(new GeradorXmlNFe().Gerar(Emitente(), req, TipoAmbiente.Homologacao).Xml);
+        var nomes = inf.Elements().Select(e => e.Name.LocalName).ToList();
+        Assert.Equal(nomes.IndexOf("dest") + 1, nomes.IndexOf("entrega"));
+
+        var entrega = inf.Element(Ns + "entrega")!;
+        // Sem documento proprio, usa o do destinatario.
+        Assert.Equal("98765432000199", entrega.Element(Ns + "CNPJ")!.Value);
+        Assert.Equal("13000000", entrega.Element(Ns + "CEP")!.Value);
+        Assert.Equal(
+            new[] { "CNPJ", "xNome", "xLgr", "nro", "xCpl", "xBairro", "cMun", "xMun", "UF", "CEP", "cPais", "xPais" },
+            entrega.Elements().Select(e => e.Name.LocalName).ToArray());
+    }
+
+    [Fact]
+    public void SemLocalEntrega_NaoGeraGrupo()
+    {
+        var inf = InfNFe(new GeradorXmlNFe().Gerar(Emitente(), Request(), TipoAmbiente.Homologacao).Xml);
+        Assert.Null(inf.Element(Ns + "entrega"));
+    }
+
+    [Fact]
     public void DhSaiEnt_FicaEntreDhEmiETpNF()
     {
         var req = Request();
