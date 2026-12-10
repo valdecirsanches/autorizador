@@ -70,7 +70,9 @@ public sealed class GeradorXmlNFe
                 // ser preenchido com zero a esquerda ("09" quebra a enumeracao).
                 new XElement(Ns + "modFrete", ((int)req.ModalidadeFrete).ToString(CultureInfo.InvariantCulture)),
                 GerarTransportadora(req.Transportadora),
-                GerarVeiculo(req.Veiculo),
+                // Operacao interestadual (idDest=2): a SEFAZ proibe veicTransp e
+                // reboque (rejeicao 868); o veiculo vai no MDF-e/CT-e.
+                (int)req.DestinoOperacao == 2 ? null : GerarVeiculo(req.Veiculo),
                 GerarVolume(req)),
             GerarCobranca(req),
             GerarPagamento(req),

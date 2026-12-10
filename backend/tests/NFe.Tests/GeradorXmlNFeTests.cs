@@ -488,6 +488,21 @@ public class GeradorXmlNFeTests
     }
 
     [Fact]
+    public void Gerar_Interestadual_OmiteVeiculo_MantemTransportadora_Rejeicao868()
+    {
+        var req = Request();
+        req.DestinoOperacao = DestinoOperacao.Interestadual;
+        req.Transportadora = new TransportadoraRequest { Cnpj = "11222333000181", Nome = "TRANSP", Uf = "SP" };
+        req.Veiculo = new VeiculoTransporteRequest { Placa = "ABC1D23", Uf = "SP" };
+
+        var transp = InfNFe(new GeradorXmlNFe().Gerar(Emitente(), req, TipoAmbiente.Homologacao).Xml)
+            .Element(Ns + "transp")!;
+
+        Assert.NotNull(transp.Element(Ns + "transporta"));
+        Assert.Null(transp.Element(Ns + "veicTransp"));
+    }
+
+    [Fact]
     public void Gerar_TransportadoraComCnpjECpfFalhaComMensagemDireta()
     {
         var req = Request();
