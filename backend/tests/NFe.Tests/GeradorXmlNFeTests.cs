@@ -1174,4 +1174,14 @@ public class GeradorXmlNFeTests
     {
         Assert.Equal(esperado, GeradorXmlNFe.NumMinimo((decimal)valor, minimo, maximo));
     }
+
+    [Fact]
+    public void Unitario_com_desconto_embutido_nao_e_cortado_ao_receber_o_pedido()
+    {
+        // Pedido real: 1.000 un a 1,62 com descontos de 20% + 5% = 1,2312 líquido.
+        var item = new ItemNotaRequest { Quantidade = 1000m, ValorUnitario = 1.2312m, ValorBruto = 1231.20m };
+        Assert.Equal(1.2312m, item.ValorUnitario);
+        Assert.Equal("1.2312", GeradorXmlNFe.NumMinimo(item.ValorUnitario, 2, 10));
+        Assert.Equal(item.ValorBruto, item.Quantidade * item.ValorUnitario);
+    }
 }

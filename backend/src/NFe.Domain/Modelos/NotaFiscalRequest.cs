@@ -347,18 +347,22 @@ public sealed class ItemNotaRequest
     private decimal _quantidade;
     private decimal _valorUnitario;
 
-    /// <summary>Quantidade comercial, normalizada para 3 casas decimais.</summary>
+    /// <summary>Quantidade comercial, normalizada para 4 casas decimais (maximo do layout).</summary>
     public decimal Quantidade
     {
         get => _quantidade;
-        set => _quantidade = Math.Round(value, 3, MidpointRounding.AwayFromZero);
+        set => _quantidade = Math.Round(value, 4, MidpointRounding.AwayFromZero);
     }
 
-    /// <summary>Preco unitario, normalizado para 3 casas decimais.</summary>
+    /// <summary>
+    /// Preco unitario, normalizado para 10 casas decimais (maximo do layout).
+    /// Antes era cortado em 3: com desconto embutido (ex.: 1,62 - 24% = 1,2312)
+    /// qCom x vUnCom deixava de bater com vProd e a SEFAZ rejeitava com 629.
+    /// </summary>
     public decimal ValorUnitario
     {
         get => _valorUnitario;
-        set => _valorUnitario = Math.Round(value, 3, MidpointRounding.AwayFromZero);
+        set => _valorUnitario = Math.Round(value, 10, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>Valor bruto do item (vProd). Se 0, o gerador calcula qtd*unit.</summary>
