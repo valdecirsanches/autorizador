@@ -34,9 +34,9 @@ public partial class CertificadoA3 : Migration
             name: "agente_certificado",
             columns: table => new
             {
-                id = table.Column<Guid>(type: "char(36)", nullable: false),
-                empresa_id = table.Column<Guid>(type: "char(36)", nullable: false),
-                certificado_id = table.Column<Guid>(type: "char(36)", nullable: false),
+                id = table.Column<Guid>(type: "char(36)", nullable: false, collation: "ascii_general_ci"),
+                empresa_id = table.Column<Guid>(type: "char(36)", nullable: false, collation: "ascii_general_ci"),
+                certificado_id = table.Column<Guid>(type: "char(36)", nullable: false, collation: "ascii_general_ci"),
                 nome = table.Column<string>(type: "varchar(120)", maxLength: 120, nullable: false)
                     .Annotation("MySql:CharSet", "utf8mb4"),
                 token_hash = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: false)
