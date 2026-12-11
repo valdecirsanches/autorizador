@@ -1,0 +1,51 @@
+# API e painel do autorizador em Docker.
+#
+# Nao rode direto. Use:
+#   python3 deploy/docker/preparar.py   # uma vez por servidor: cria .env e
+#                                        # compose.override.yml desta maquina
+#   deploy/atualizar.sh                  # build, migrations e troca dos containers
+#
+# Rede "host": os containers usam a rede do proprio servidor. Assim:
+#   - o MySQL continua no host e a connection string 127.0.0.1 segue valendo;
+#   - as portas sao as mesmas de antes (API 5240, painel 5241), sem mudar
+#     cloudflared, paes ou Facil.
+# Pastas de dados e arquivos de segredos entram pelo compose.override.yml,
+# montados no MESMO caminho de dentro e de fora (os caminhos gravados no banco
+# continuam validos). Nenhum segredo entra na imagem.
+
+name: autorizador
+
+x-log: &log
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  api:
+    # A tag e o commit implantado (o atualizar.sh define TAG_API).
+    image: autorizador-api:${TAG_API:-latest}
+    network_mode: host
+    restart: unless-stopped
+    user: "${NFE_UID:?rode python3 deploy/docker/preparar.py}:${NFE_GID:?rode python3 deploy/docker/preparar.py}"
+    working_dir: /app
+    environment:
+      ASPNETCORE_URLS: ${NFE_API_URLS:-http://0.0.0.0:5240}
+      NFE_XML_DIR: ${NFE_XML_DIR:?rode python3 deploy/docker/preparar.py}
+      # As migrations rodam no deploy, antes de trocar o container.
+      NFE_AUTO_MIGRATE: "false"
+      TZ: America/Sao_Paulo
+    logging: *log
+
+  painel:
+    image: autorizador-painel:${TAG_PAINEL:-latest}
+    network_mode: host
+    restart: unless-stopped
+    user: "${NFE_UID}:${NFE_GID}"
+    working_dir: /app
+    environment:
+      PORT: ${PAINEL_PORTA:-5241}
+      HOSTNAME: ${PAINEL_HOST:-0.0.0.0}
+      PAINEL_DATA_DIR: ${PAINEL_DATA_DIR:?rode python3 deploy/docker/preparar.py}
+      TZ: America/Sao_Paulo
+    logging: *log

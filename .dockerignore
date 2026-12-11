@@ -1,0 +1,11 @@
+.git
+node_modules
+.next
+.painel-data
+backend
+docs
+deploy
+**/.env
+**/.env.*
+*.pfx
+*.p12

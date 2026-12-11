@@ -25,6 +25,11 @@ for (var i = 0; i < args.Length - 1; i++)
     }
 }
 
+// No Docker o arquivo do servico chega montado e indicado por NFE_ENV_FILE.
+if (envServico is null
+    && Environment.GetEnvironmentVariable("NFE_ENV_FILE") is { Length: > 0 } envDocker)
+    envServico = envDocker;
+
 if (envServico is not null && DotEnv.LoadFile(envServico) is null)
 {
     Console.Error.WriteLine($"[env] EnvironmentFile não encontrado: {envServico}");

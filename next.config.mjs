@@ -16,6 +16,10 @@ function git(args) {
  * ou sem git, usa a versao do package.json.
  */
 function resolverVersao() {
+  // No build Docker nao ha .git: o deploy passa versao e commit prontos.
+  if (process.env.APP_VERSION) {
+    return { versao: process.env.APP_VERSION, hash: (process.env.APP_COMMIT || "").slice(0, 7) }
+  }
   const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"))
   const [maior = "0", menor = "0"] = String(pkg.version).split(".")
 
@@ -33,6 +37,9 @@ const { versao, hash } = resolverVersao()
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Imagem Docker: servidor autocontido (node server.js). No modo systemd
+  // continua o `next start` de sempre.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" } : {}),
   typescript: {
     ignoreBuildErrors: true,
   },

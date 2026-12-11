@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/.env
+**/.env.*
+**/*.pfx
+**/*.p12
+xmls/
+schemas/
+tests/
+agente/
+src/NFe.EmissorLocal/
+.deploy-*/

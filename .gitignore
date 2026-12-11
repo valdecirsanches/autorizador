@@ -37,3 +37,7 @@ backend/**/xmls/
 backend/publish/
 **/NFe.EmissorLocal/fila/
 *.pfx
+
+# Docker: configuracao gerada por deploy/docker/preparar.py (por servidor)
+deploy/docker/.env
+deploy/docker/compose.override.yml
