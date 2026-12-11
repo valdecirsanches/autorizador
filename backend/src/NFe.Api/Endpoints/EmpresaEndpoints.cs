@@ -558,7 +558,9 @@ public static class EmpresaEndpoints
             }
             catch (SefazSoapException ex)
             {
-                return Results.Json(new { erro = ex.Message }, statusCode: 502);
+                // 422, nao 502: proxies na frente da API trocam respostas 502 por
+                // uma pagina propria e o motivo real (a falha da SEFAZ) se perdia.
+                return Results.UnprocessableEntity(new { erro = "SEFAZ: " + ex.Message, falhaSefaz = true });
             }
         });
 
