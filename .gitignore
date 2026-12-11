@@ -41,3 +41,4 @@ backend/publish/
 # Docker: configuracao gerada por deploy/docker/preparar.py (por servidor)
 deploy/docker/.env
 deploy/docker/compose.override.yml
+__pycache__/
