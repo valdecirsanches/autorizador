@@ -182,7 +182,13 @@ public sealed class ServicoNfse
 
         using (cert)
         {
-            var dataEmissao = request.DataEmissao ?? HorarioBrasilia();
+            // dhEmi nunca no futuro: a SEFIN compara com o relogio dela e rejeita
+            // com E0008 se o cliente mandar hora adiantada (relogio do servidor
+            // do ERP adiantado). Fica, no maximo, 1 minuto antes de agora.
+            var limiteEmissao = HorarioBrasilia().AddMinutes(-1);
+            var dataEmissao = request.DataEmissao is { } informada && informada <= limiteEmissao
+                ? informada
+                : limiteEmissao;
             var dataCompet = (request.DataCompetencia ?? dataEmissao.Date).Date;
             var serie = ReservadorNumeracaoDps.NormalizarSerie(cfgEfetiva.SerieDps);
 
