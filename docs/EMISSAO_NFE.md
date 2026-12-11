@@ -217,7 +217,7 @@ antes de enviar. O restante é decisão do seu app e **não é inferido pela API
 | Campo | Tipo | Obrigatório | Observação |
 |---|---|---|---|
 | `ambiente` | int | sim | `1` produção ou `2` homologação. Não há fallback para `AmbientePadrao`. |
-| `contingencia` | bool | não | Usa o autorizador SVC; padrão `false`. |
+| `contingencia` | bool | não | Usa o autorizador SVC; padrão `false`. Na NF-e, com `tipoEmissao` normal, a API usa `tpEmis` 6 (SVC-AN) ou 7 (SVC-RS) conforme a UF e preenche `dhCont`/`xJust`. Só funciona com o SVC ativado pela SEFAZ da UF. |
 | `ufAutorizadorOverride` | string | não | Sigla da UF do autorizador quando o estado usa autorizador delegado. |
 | `orientacaoDanfe` | string | não | Orientação da página A4 do `danfePdfBase64` devolvido: `"retrato"` (padrão) ou `"paisagem"`. Outro valor retorna 400. Não altera o XML. |
 

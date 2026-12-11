@@ -88,6 +88,17 @@ public sealed class ServicoAutorizacao
 
         var ambiente = configuracao.Ambiente!.Value;
 
+        // NF-e em contingencia SVC: o SVC so aceita tpEmis 6 (SVC-AN) ou 7
+        // (SVC-RS), com dhCont e xJust. Com "contingencia": true e tipoEmissao
+        // normal, escolhe o tpEmis do SVC da UF do emitente.
+        if (req.Modelo != ModeloDocumento.NFCe && configuracao.Contingencia
+            && req.TipoEmissao == TipoEmissao.Normal && _registry is not null)
+        {
+            req.TipoEmissao = _registry.ResolverAutorizadorContingencia(emitente.Uf) == "SVC-RS"
+                ? TipoEmissao.ContingenciaSvcRs
+                : TipoEmissao.ContingenciaSvcAn;
+        }
+
         // Contingencia off-line: o mesmo numero devolve a MESMA nota. A chave tem
         // um codigo aleatorio; gerar de novo criaria uma segunda NFC-e (outra
         // chave) para o numero se o app repetir o pedido. Rejeitada pode ser
