@@ -156,9 +156,14 @@ public static class ValidadorNotaFiscal
                 erros.Add($"Item {n}: cBenef deve ter 8 ou 10 caracteres (ou SEM CBENEF).");
             if (string.IsNullOrWhiteSpace(item.UnidadeComercial))
                 erros.Add($"Item {n}: unidade comercial (uCom) nao informada.");
-            if (item.Quantidade <= 0)
+            // NF-e complementar (finNFe=2) so declara a diferenca de imposto: quantidade e valores do item podem ser zero.
+            // As demais finalidades (normal, ajuste, devolucao) seguem exigindo valores positivos, como sempre.
+            var complementar = req.Finalidade == 2 && !nfce;
+            if (complementar ? item.Quantidade < 0 : item.Quantidade <= 0)
                 erros.Add($"Item {n}: quantidade deve ser maior que zero.");
-            if (item.ValorUnitario <= 0 && item.ValorBruto <= 0)
+            if (complementar
+                ? item.ValorUnitario < 0 || item.ValorBruto < 0
+                : item.ValorUnitario <= 0 && item.ValorBruto <= 0)
                 erros.Add($"Item {n}: valor unitario ou valor bruto deve ser maior que zero.");
             if (ProblemaCstPisCofins(item.CstPis) is { } pis)
                 erros.Add($"Item {n} ({item.Codigo}): CST de PIS {pis}");

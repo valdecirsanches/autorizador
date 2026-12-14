@@ -261,6 +261,40 @@ public class GeradorXmlNFeTests
     }
 
     [Fact]
+    public void Validar_Complementar_AceitaItemComQuantidadeEValorZerados()
+    {
+        var req = Request();
+        req.Finalidade = 2;
+        req.DocumentosReferenciados.Add(new DocumentoReferenciadoRequest { ChaveNFe = ChaveValida() });
+        req.Itens[0].Quantidade = 0;
+        req.Itens[0].ValorUnitario = 0;
+        req.Itens[0].ValorBruto = 0;
+
+        var erros = ValidadorNotaFiscal.Validar(req);
+
+        Assert.DoesNotContain(erros, e => e.Contains("quantidade deve ser maior que zero"));
+        Assert.DoesNotContain(erros, e => e.Contains("valor unitario ou valor bruto"));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Validar_OutrasFinalidades_ContinuamExigindoQuantidadeEValor(int finalidade)
+    {
+        var req = Request();
+        req.Finalidade = finalidade;
+        req.Itens[0].Quantidade = 0;
+        req.Itens[0].ValorUnitario = 0;
+        req.Itens[0].ValorBruto = 0;
+
+        var erros = ValidadorNotaFiscal.Validar(req);
+
+        Assert.Contains(erros, e => e.Contains("quantidade deve ser maior que zero"));
+        Assert.Contains(erros, e => e.Contains("valor unitario ou valor bruto"));
+    }
+
+    [Fact]
     public void Gerar_Devolucao_EmiteFinNFe4ENFrefComRefNFeNoFimDoIde()
     {
         var chave = ChaveValida();
